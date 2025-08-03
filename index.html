@@ -1,0 +1,1205 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Railway Vehicle Hill Push Simulation</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f0f0f0;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        label {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #555;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            margin-bottom: 5px;
+        }
+        
+        input[type="number"] {
+            padding: 5px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .value-display {
+            font-size: 12px;
+            color: #666;
+            text-align: center;
+        }
+        
+        .simulation-area {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        canvas {
+            border: 2px solid #333;
+            border-radius: 8px;
+            background: linear-gradient(to bottom, #87CEEB 0%, #98FB98 100%);
+            width: 100%;
+        }
+        
+        .results {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+        }
+        
+        .result-item {
+            margin-bottom: 15px;
+            padding: 10px;
+            background: white;
+            border-radius: 4px;
+            border-left: 4px solid #007bff;
+        }
+        
+        .result-label {
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .result-value {
+            font-size: 18px;
+            color: #007bff;
+            margin-top: 5px;
+        }
+        
+        .warning {
+            background-color: #fff3cd;
+            border-left-color: #ffc107;
+            color: #856404;
+        }
+        
+        .danger {
+            background-color: #f8d7da;
+            border-left-color: #dc3545;
+            color: #721c24;
+        }
+        
+        .success {
+            background-color: #d4edda;
+            border-left-color: #28a745;
+            color: #155724;
+        }
+        
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        
+        button:hover {
+            background: #0056b3;
+        }
+        
+        .legend {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e9ecef;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚂 Railway Vehicle Hill Push Simulation</h1>
+        <p style="text-align: center; color: #666; margin-bottom: 30px;">
+            Simulating a modified lawn mower pushing pedal railway vehicles up a 1:40 gradient
+        </p>
+        
+        <div class="controls">
+            <div class="control-group">
+                <label for="numVehicles">Number of Pedal Vehicles:</label>
+                <input type="range" id="numVehicles" min="0" max="10" value="3" step="1">
+                <div class="value-display" id="numVehiclesValue">3</div>
+            </div>
+            
+            <div class="control-group">
+                <label for="vehicleWeight">Weight per Vehicle (kg):</label>
+                <input type="range" id="vehicleWeight" min="50" max="500" value="300" step="10">
+                <div class="value-display" id="vehicleWeightValue">150 kg</div>
+            </div>
+            
+            <div class="control-group">
+                <label for="pusherWeight">Pusher Vehicle Weight (kg):</label>
+                <input type="range" id="pusherWeight" min="100" max="800" value="300" step="20">
+                <div class="value-display" id="pusherWeightValue">300 kg</div>
+            </div>
+            
+            <div class="control-group">
+                <label for="gearRatio">Gear Ratio:</label>
+                <input type="range" id="gearRatio" min="1" max="12" value="4.2" step="0.1">
+                <div class="value-display" id="gearRatioValue">2.8:1</div>
+            </div>
+            
+            <div class="control-group">
+                <label for="enginePower">Motor Power (kW):</label>
+                <input type="range" id="enginePower" min="1" max="8" value="5" step="0.5">
+                <div class="value-display" id="enginePowerValue">5 kW</div>
+            </div>
+            
+            
+            <div class="control-group">
+                <label for="speed">Target Speed (km/h):</label>
+                <input type="range" id="speed" min="1" max="25" value="15" step="0.5">
+                <div class="value-display" id="speedValue">15 km/h</div>
+            </div>
+            
+            <div class="control-group">
+                <label for="gradient">Gradient (1:X):</label>
+                <input type="range" id="gradient" min="40" max="200" value="40" step="10">
+                <div class="value-display" id="gradientValue">1:40 (2.5%)</div>
+            </div>
+            
+            <div class="control-group">
+                <label for="rollingResistance">Rolling Resistance Coeff:</label>
+                <input type="range" id="rollingResistance" min="0.001" max="0.02" value="0.005" step="0.001">
+                <div class="value-display" id="rollingResistanceValue">0.005</div>
+            </div>
+            
+            
+            <div class="control-group">
+                <label for="accelerationTime">Acceleration Time (s):</label>
+                <input type="range" id="accelerationTime" min="5" max="60" value="5" step="1">
+                <div class="value-display" id="accelerationTimeValue">20 s</div>
+            </div>
+            
+            <div class="control-group">
+                <label for="gearEfficiency">Gear Efficiency:</label>
+                <input type="range" id="gearEfficiency" min="0.85" max="0.95" value="0.90" step="0.01">
+                <div class="value-display" id="gearEfficiencyValue">90%</div>
+            </div>
+        </div>
+        
+        <div class="simulation-area">
+            <canvas id="simulationCanvas" width="1160" height="400"></canvas>
+            
+            <div style="display: flex; gap: 20px; margin-top: 20px;">
+                <canvas id="rpmGraph" width="580" height="200" style="border: 2px solid #333; border-radius: 8px; background: white;"></canvas>
+                <canvas id="powerGraph" width="580" height="200" style="border: 2px solid #333; border-radius: 8px; background: white;"></canvas>
+            </div>
+            
+            
+            <div class="results">
+                <h3>Simulation Results</h3>
+                
+                <div class="result-item" id="totalWeight">
+                    <div class="result-label">Total Weight</div>
+                    <div class="result-value">750 kg</div>
+                </div>
+                
+                <div class="result-item" id="gradientForce">
+                    <div class="result-label">Gradient Force</div>
+                    <div class="result-value">184 N</div>
+                </div>
+                
+                <div class="result-item" id="rollingForce">
+                    <div class="result-label">Rolling Resistance</div>
+                    <div class="result-value">37 N</div>
+                </div>
+                
+                <div class="result-item" id="totalForce">
+                    <div class="result-label">Total Force Required</div>
+                    <div class="result-value">221 N</div>
+                </div>
+                
+                <div class="result-item" id="powerRequired">
+                    <div class="result-label">Power Required</div>
+                    <div class="result-value">0.31 kW (0.41 HP)</div>
+                </div>
+                
+                <div class="result-item" id="powerAvailable">
+                    <div class="result-label">Power Available</div>
+                    <div class="result-value">3.0 kW</div>
+                </div>
+                
+                <div class="result-item success" id="feasibility">
+                    <div class="result-label">Feasibility</div>
+                    <div class="result-value">✅ Feasible with margin</div>
+                </div>
+                
+                <div class="result-item" id="efficiency">
+                    <div class="result-label">Cruising Power Efficiency</div>
+                    <div class="result-value">5.1% utilized</div>
+                </div>
+                
+                <div class="result-item" id="startingTorque">
+                    <div class="result-label">Starting Torque Required</div>
+                    <div class="result-value">150 Nm</div>
+                </div>
+                
+                <div class="result-item" id="startingPower">
+                    <div class="result-label">Starting Power Required</div>
+                    <div class="result-value">2.5 kW</div>
+                </div>
+                
+                <div class="result-item" id="accelerationPower">
+                    <div class="result-label">Acceleration Power Required</div>
+                    <div class="result-value">1.8 kW</div>
+                </div>
+                
+                <div class="result-item" id="peakPower">
+                    <div class="result-label">Peak Power Required</div>
+                    <div class="result-value">4.3 kW</div>
+                </div>
+                
+                <div class="result-item" id="startingFeasibility">
+                    <div class="result-label">Starting Feasibility</div>
+                    <div class="result-value">✅ Can start from stop</div>
+                </div>
+                
+                <button onclick="startAnimation()">▶️ Start Animation</button>
+                <button onclick="stopAnimation()">⏹️ Stop Animation</button>
+                <button onclick="resetSimulation()">🔄 Reset</button>
+                
+                <div class="legend">
+                    <strong>Legend:</strong><br>
+                    🟦 Pusher Vehicle (Modified Lawn Mower)<br>
+                    🟨 Pedal Railway Vehicles<br>
+                    🟫 Railway Track<br>
+                    ⬆️ Gradient Direction<br><br>
+                    <strong>Simulation Phases:</strong><br>
+                    1. <span style="color: #dc3545;">Starting</span> - Overcoming static friction<br>
+                    2. <span style="color: #ffc107;">Accelerating</span> - Building up to target speed<br>
+                    3. <span style="color: #28a745;">Cruising</span> - Maintaining constant speed
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Simulation state
+        let animationId = null;
+        let trainPosition = 50;
+        let isAnimating = false;
+        let isStalled = false;
+        let stallTime = 0;
+        let currentSpeed = 0; // m/s
+        let animationStartTime = 0;
+        let simulationPhase = 'starting'; // 'starting', 'accelerating', 'cruising'
+        let stallCooldown = 0; // Prevent immediate restart after stalling
+        
+        // Canvas setup
+        const canvas = document.getElementById('simulationCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Physics constants
+        const GRAVITY = 9.81; // m/s²
+        const HP_TO_WATTS = 745.7; // conversion factor
+        
+        // Get all control elements
+        const controls = {
+            numVehicles: document.getElementById('numVehicles'),
+            vehicleWeight: document.getElementById('vehicleWeight'),
+            pusherWeight: document.getElementById('pusherWeight'),
+            gearRatio: document.getElementById('gearRatio'),
+            enginePower: document.getElementById('enginePower'),
+            speed: document.getElementById('speed'),
+            gradient: document.getElementById('gradient'),
+            rollingResistance: document.getElementById('rollingResistance'),
+            accelerationTime: document.getElementById('accelerationTime'),
+            gearEfficiency: document.getElementById('gearEfficiency')
+        };
+        
+        // Graph data storage
+        let rpmHistory = [];
+        let powerHistory = [];
+        let timeHistory = [];
+        let graphStartTime = 0;
+        
+        // Add event listeners to all controls
+        Object.keys(controls).forEach(key => {
+            controls[key].addEventListener('input', updateSimulation);
+        });
+        
+        function calculateOptimalRPM(phase, targetSpeedMs, requiredForce, maxRPM) {
+            // Fixed gear ratio - motor RPM must be proportional to vehicle speed
+            const gearRatio = parseFloat(controls.gearRatio.value);
+            const wheelDiameter = 0.6; // meters (typical railway vehicle)
+            const wheelCircumference = Math.PI * wheelDiameter;
+            
+            // Calculate wheel RPM from current vehicle speed
+            const wheelRPM = (currentSpeed * 60) / wheelCircumference;
+            
+            // Motor RPM = Wheel RPM * Gear Ratio (fixed relationship)
+            const motorRPM = wheelRPM * gearRatio;
+            
+            // Clamp to motor limits
+            return Math.max(0, Math.min(motorRPM, maxRPM));
+        }
+        
+        function drawGraphs() {
+            // RPM Graph
+            const rpmCanvas = document.getElementById('rpmGraph');
+            const rpmCtx = rpmCanvas.getContext('2d');
+            
+            // Power Graph  
+            const powerCanvas = document.getElementById('powerGraph');
+            const powerCtx = powerCanvas.getContext('2d');
+            
+            // Clear canvases
+            rpmCtx.clearRect(0, 0, rpmCanvas.width, rpmCanvas.height);
+            powerCtx.clearRect(0, 0, powerCanvas.width, powerCanvas.height);
+            
+            if (timeHistory.length < 2) return;
+            
+            // Draw RPM graph
+            drawGraph(rpmCtx, rpmCanvas, timeHistory, rpmHistory, 'RPM Over Time', 'Time (s)', 'RPM', '#007bff', 5000);
+            
+            // Draw Power graph
+            drawGraph(powerCtx, powerCanvas, timeHistory, powerHistory, 'Power Over Time', 'Time (s)', 'Power (kW)', '#28a745', 8);
+        }
+        
+        function drawGauges(currentRPM, currentPowerKW) {
+            // Draw gauges overlaid on main canvas in top right
+            const mainCanvas = document.getElementById('simulationCanvas');
+            const mainCtx = mainCanvas.getContext('2d');
+            
+            // Draw RPM gauge (top right)
+            drawOverlayGauge(mainCtx, mainCanvas.width - 120, 80, 50, currentRPM, 5000, 'RPM', '#007bff');
+            
+            // Draw Power gauge (below RPM gauge)
+            drawOverlayGauge(mainCtx, mainCanvas.width - 120, 200, 50, currentPowerKW, 8, 'kW', '#28a745');
+        }
+        
+        function drawOverlayGauge(ctx, centerX, centerY, radius, value, maxValue, unit, color) {
+            // Semi-transparent background circle
+            ctx.globalAlpha = 0.9;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius + 10, 0, 2 * Math.PI);
+            ctx.fill();
+            ctx.globalAlpha = 1.0;
+            
+            // Background arc
+            ctx.strokeStyle = '#e0e0e0';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, 0.75 * Math.PI, 0.25 * Math.PI);
+            ctx.stroke();
+            
+            // Value arc
+            const percentage = Math.min(value / maxValue, 1);
+            const startAngle = 0.75 * Math.PI;
+            const endAngle = startAngle + (1.5 * Math.PI * percentage);
+            
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+            ctx.stroke();
+            
+            // Center value text
+            ctx.fillStyle = '#333';
+            ctx.font = 'bold 14px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(Math.round(value), centerX, centerY - 2);
+            
+            // Unit text
+            ctx.font = '10px Arial';
+            ctx.fillText(unit, centerX, centerY + 12);
+        }
+        
+        function drawGraph(ctx, canvas, xData, yData, title, xLabel, yLabel, color, maxY) {
+            const margin = 40;
+            const width = canvas.width - 2 * margin;
+            const height = canvas.height - 2 * margin;
+            
+            // Background
+            ctx.fillStyle = '#f8f9fa';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Title
+            ctx.fillStyle = '#333';
+            ctx.font = '14px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(title, canvas.width / 2, 20);
+            
+            // Axes
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(margin, margin);
+            ctx.lineTo(margin, canvas.height - margin);
+            ctx.lineTo(canvas.width - margin, canvas.height - margin);
+            ctx.stroke();
+            
+            // Labels
+            ctx.font = '12px Arial';
+            ctx.fillText(xLabel, canvas.width / 2, canvas.height - 5);
+            ctx.save();
+            ctx.translate(15, canvas.height / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.fillText(yLabel, 0, 0);
+            ctx.restore();
+            
+            if (xData.length < 2) return;
+            
+            // Scale data
+            const maxX = Math.max(...xData);
+            const minX = Math.min(...xData);
+            const maxYData = Math.max(...yData);
+            const minYData = Math.min(...yData);
+            
+            const scaleX = width / (maxX - minX || 1);
+            const scaleY = height / (maxY || 1);
+            
+            // Draw data line
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            
+            for (let i = 0; i < xData.length; i++) {
+                const x = margin + (xData[i] - minX) * scaleX;
+                const y = canvas.height - margin - yData[i] * scaleY;
+                
+                if (i === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            ctx.stroke();
+            
+            // Y-axis labels
+            ctx.fillStyle = '#666';
+            ctx.font = '10px Arial';
+            ctx.textAlign = 'right';
+            for (let i = 0; i <= 5; i++) {
+                const y = canvas.height - margin - (i * height / 5);
+                const value = (i * maxY / 5).toFixed(0);
+                ctx.fillText(value, margin - 5, y + 3);
+            }
+        }
+
+        function updateValueDisplays() {
+            document.getElementById('numVehiclesValue').textContent = controls.numVehicles.value;
+            document.getElementById('vehicleWeightValue').textContent = controls.vehicleWeight.value + ' kg';
+            document.getElementById('pusherWeightValue').textContent = controls.pusherWeight.value + ' kg';
+            document.getElementById('gearRatioValue').textContent = parseFloat(controls.gearRatio.value).toFixed(1) + ':1';
+            document.getElementById('enginePowerValue').textContent = controls.enginePower.value + ' kW';
+            document.getElementById('speedValue').textContent = controls.speed.value + ' km/h';
+            
+            const gradientValue = parseFloat(controls.gradient.value);
+            const gradientPercent = (100 / gradientValue).toFixed(1);
+            document.getElementById('gradientValue').textContent = `1:${gradientValue} (${gradientPercent}%)`;
+            
+            document.getElementById('rollingResistanceValue').textContent = controls.rollingResistance.value;
+            document.getElementById('accelerationTimeValue').textContent = controls.accelerationTime.value + ' s';
+            document.getElementById('gearEfficiencyValue').textContent = (parseFloat(controls.gearEfficiency.value) * 100).toFixed(0) + '%';
+        }
+        
+        function calculatePhysics() {
+            // Get current values
+            const numVehicles = parseInt(controls.numVehicles.value);
+            const vehicleWeight = parseFloat(controls.vehicleWeight.value);
+            const pusherWeight = parseFloat(controls.pusherWeight.value);
+            const gearRatio = parseFloat(controls.gearRatio.value);
+            const enginePowerKW = parseFloat(controls.enginePower.value);
+            const speedKmh = parseFloat(controls.speed.value);
+            const gradientRatio = parseFloat(controls.gradient.value);
+            const rollingCoeff = parseFloat(controls.rollingResistance.value);
+            const accelTime = parseFloat(controls.accelerationTime.value);
+            
+            // Calculate total weight
+            const totalWeight = pusherWeight + (numVehicles * vehicleWeight);
+            
+            // Convert speed to m/s
+            const speedMs = speedKmh / 3.6;
+            
+            // Calculate gradient angle
+            const gradientAngle = Math.atan(1 / gradientRatio);
+            
+            // === STEADY STATE CALCULATIONS ===
+            // Calculate forces for cruising
+            const gradientForce = totalWeight * GRAVITY * Math.sin(gradientAngle);
+            const rollingForce = totalWeight * GRAVITY * rollingCoeff * Math.cos(gradientAngle);
+            const totalForceRequired = gradientForce + rollingForce;
+            
+            // Calculate cruising power requirements
+            const powerRequiredWatts = totalForceRequired * speedMs;
+            const powerRequiredHP = powerRequiredWatts / HP_TO_WATTS;
+            
+            // === STARTING FROM STOP CALCULATIONS ===
+            // Use rolling resistance for starting (simplified model)
+            const startingForceRequired = gradientForce + rollingForce;
+            
+            // Acceleration force (F = ma)
+            const acceleration = speedMs / accelTime; // m/s²
+            const accelerationForce = totalWeight * acceleration;
+            
+            // Total force during acceleration phase
+            const totalAccelForce = gradientForce + rollingForce + accelerationForce;
+            
+            // Power during acceleration (using average speed during accel)
+            const avgAccelSpeed = speedMs / 2; // average speed during acceleration
+            const accelerationPowerWatts = totalAccelForce * avgAccelSpeed;
+            
+            // Starting torque calculation
+            // Assume wheel diameter of 0.6m (typical for railway vehicles)
+            const wheelDiameter = 0.6; // meters
+            const wheelRadius = wheelDiameter / 2;
+            const startingTorque = startingForceRequired * wheelRadius;
+            
+            // Starting power (at very low speed, use 0.1 m/s for calculation)
+            const startingSpeed = 0.1; // m/s
+            const startingPowerWatts = startingForceRequired * startingSpeed;
+            
+            // Peak power required (maximum of starting, acceleration, or cruising)
+            const peakPowerWatts = Math.max(startingPowerWatts, accelerationPowerWatts, powerRequiredWatts);
+            
+            // Calculate available power using gear efficiency control
+            const gearEfficiency = parseFloat(controls.gearEfficiency.value);
+            
+            // QS165 Motor specifications (manufacturer data)
+            const maxTorqueNm = 50; // Peak torque: 50 N.m
+            const maxRPM = 6000;    // Maximum RPM: 5000-6000 (no load)
+            const ratedPowerKW = 5; // Rated power: 5000W
+            const peakPowerKW = 8;  // Peak power: 8000W (few seconds)
+            const motorEfficiency = 0.93; // Motor efficiency: 93%
+            const continuousPowerKW = Math.min(enginePowerKW, ratedPowerKW); // Limited by rating
+            
+            // Calculate RPM based on vehicle speed and gear ratio (realistic physics)
+            const phaseForCalculation = (typeof simulationPhase !== 'undefined') ? simulationPhase : 'starting';
+            let currentRPM = calculateOptimalRPM(phaseForCalculation, speedMs, totalForceRequired, maxRPM);
+            
+            // Assume full throttle (100%) - no throttle control needed
+            const throttlePercent = 100;
+            
+            // Use the RPM directly from the control (clamped to QS165 max RPM)
+            const actualRPM = Math.min(currentRPM, maxRPM);
+            
+            // QS165 Realistic Torque curve - torque drops with RPM due to back-EMF
+            const normalizedRPM = actualRPM / maxRPM;
+            let motorTorque;
+            
+            if (normalizedRPM <= 0.3) {
+                // Flat torque region (0-1200 RPM) - maximum torque available
+                motorTorque = maxTorqueNm;
+            } else if (normalizedRPM <= 0.7) {
+                // Moderate drop region (1200-2800 RPM)
+                const dropFactor = (normalizedRPM - 0.3) / 0.4; // 0 to 1
+                motorTorque = maxTorqueNm * (1.0 - dropFactor * 0.4); // Drop to 60% of max
+            } else {
+                // Steep drop region (2800-4000 RPM) - back-EMF dominates
+                const dropFactor = (normalizedRPM - 0.7) / 0.3; // 0 to 1
+                motorTorque = maxTorqueNm * 0.6 * (1.0 - dropFactor * 0.7); // Drop to 18% of max
+            }
+            
+            // Power limiting - electric motors are power-limited at high RPM
+            const angularVelocity = actualRPM * 2 * Math.PI / 60; // rad/s
+            const theoreticalPowerWatts = motorTorque * angularVelocity;
+            const maxPowerWatts = continuousPowerKW * 1000;
+            
+            // If theoretical power exceeds motor rating, reduce torque
+            if (theoreticalPowerWatts > maxPowerWatts && actualRPM > 0) {
+                motorTorque = maxPowerWatts / angularVelocity;
+            }
+            
+            const availableTorque = motorTorque * gearRatio * gearEfficiency;
+            
+            // For electric motors, electrical power available depends on throttle setting
+            // Motor controller provides power based on throttle demand, limited by motor rating
+            const requestedPowerKW = enginePowerKW * (throttlePercent / 100);
+            const availableMotorPowerKW = Math.min(requestedPowerKW, ratedPowerKW);
+            const electricalPowerWatts = availableMotorPowerKW * 1000;
+            
+            // Calculate electrical power with efficiencies
+            const electricalPowerWithEfficiency = electricalPowerWatts * motorEfficiency * gearEfficiency;
+            
+            // For electric motors, use electrical power for power availability
+            // Torque limitations affect force capability, not power availability
+            const effectivePowerWatts = electricalPowerWithEfficiency;
+            
+            // Final calculations using effective power
+            const mechanicalPowerWatts = motorTorque * angularVelocity;
+            const currentPowerKW = effectivePowerWatts / 1000; // Show effective power available
+            
+            // Calculate feasibility using electric motor power
+            const powerMargin = effectivePowerWatts - powerRequiredWatts;
+            
+            // Calculate actual motor efficiency based on operating point
+            // Power required to move the vehicle at current speed
+            const actualMotorPowerWatts = totalForceRequired * speedMs; // P = F * v
+            
+            // Prevent division by zero and ensure realistic efficiency calculation
+            let efficiency = 0;
+            if (effectivePowerWatts > 0 && actualMotorPowerWatts >= 0) {
+                efficiency = Math.min((actualMotorPowerWatts / effectivePowerWatts) * 100, 999);
+            } else if (effectivePowerWatts <= 0) {
+                efficiency = 999; // Motor can't provide any power
+            }
+            const startingTorqueMargin = availableTorque - startingTorque;
+            const peakPowerMargin = effectivePowerWatts - peakPowerWatts;
+            
+            return {
+                totalWeight,
+                gradientForce,
+                rollingForce,
+                totalForceRequired,
+                powerRequiredWatts,
+                powerRequiredHP,
+                powerAvailableWatts: effectivePowerWatts,
+                powerMargin,
+                efficiency,
+                gradientAngle,
+                speedMs,
+                // New starting/acceleration values
+                startingForceRequired,
+                accelerationForce,
+                totalAccelForce,
+                accelerationPowerWatts,
+                startingTorque,
+                availableTorque,
+                startingTorqueMargin,
+                startingPowerWatts,
+                peakPowerWatts,
+                peakPowerMargin,
+                acceleration,
+                accelTime,
+                // Electric motor values
+                currentRPM: actualRPM,
+                currentPowerKW,
+                motorTorque
+            };
+        }
+        
+        function updateResults(results = null, shouldShowStalled = false, stalledReason = '') {
+            if (!results) {
+                results = calculatePhysics();
+                // Calculate stalling status for default case
+                if (results.startingTorqueMargin <= 0) {
+                    shouldShowStalled = true;
+                    stalledReason = 'torque';
+                } else if (results.peakPowerMargin < -1000) {
+                    shouldShowStalled = true;
+                    stalledReason = 'power';
+                }
+            }
+            
+            // Update result displays
+            document.getElementById('totalWeight').querySelector('.result-value').textContent = 
+                Math.round(results.totalWeight) + ' kg';
+            
+            document.getElementById('gradientForce').querySelector('.result-value').textContent = 
+                Math.round(results.gradientForce) + ' N';
+            
+            document.getElementById('rollingForce').querySelector('.result-value').textContent = 
+                Math.round(results.rollingForce) + ' N';
+            
+            document.getElementById('totalForce').querySelector('.result-value').textContent = 
+                Math.round(results.totalForceRequired) + ' N';
+            
+            document.getElementById('powerRequired').querySelector('.result-value').textContent = 
+                `${(results.powerRequiredWatts / 1000).toFixed(2)} kW (${results.powerRequiredHP.toFixed(2)} HP)`;
+            
+            document.getElementById('powerAvailable').querySelector('.result-value').textContent = 
+                `${(results.powerAvailableWatts / 1000).toFixed(2)} kW`;
+            
+            // Update feasibility
+            const feasibilityElement = document.getElementById('feasibility');
+            if (results.powerMargin > 0) {
+                if (results.efficiency < 50) {
+                    feasibilityElement.className = 'result-item success';
+                    feasibilityElement.querySelector('.result-value').textContent = '✅ Feasible with good margin';
+                } else if (results.efficiency < 80) {
+                    feasibilityElement.className = 'result-item warning';
+                    feasibilityElement.querySelector('.result-value').textContent = '⚠️ Feasible but tight';
+                } else {
+                    feasibilityElement.className = 'result-item warning';
+                    feasibilityElement.querySelector('.result-value').textContent = '⚠️ Barely feasible';
+                }
+            } else {
+                feasibilityElement.className = 'result-item danger';
+                feasibilityElement.querySelector('.result-value').textContent = '❌ Not feasible';
+            }
+            
+            document.getElementById('efficiency').querySelector('.result-value').textContent = 
+                `${results.efficiency.toFixed(1)}% utilized`;
+            
+            // Update new starting/acceleration results
+            document.getElementById('startingTorque').querySelector('.result-value').textContent = 
+                `${Math.round(results.startingTorque)} Nm (Available: ${Math.round(results.availableTorque)} Nm)`;
+            
+            document.getElementById('startingPower').querySelector('.result-value').textContent = 
+                `${(results.startingPowerWatts / 1000).toFixed(2)} kW`;
+            
+            document.getElementById('accelerationPower').querySelector('.result-value').textContent = 
+                `${(results.accelerationPowerWatts / 1000).toFixed(2)} kW`;
+            
+            document.getElementById('peakPower').querySelector('.result-value').textContent = 
+                `${(results.peakPowerWatts / 1000).toFixed(2)} kW`;
+            
+            // Update starting feasibility - use consistent stalling logic
+            const startingFeasibilityElement = document.getElementById('startingFeasibility');
+            if (!shouldShowStalled) {
+                if (results.peakPowerWatts / results.powerAvailableWatts < 0.8) {
+                    startingFeasibilityElement.className = 'result-item success';
+                    startingFeasibilityElement.querySelector('.result-value').textContent = 'Can start with good margin';
+                } else {
+                    startingFeasibilityElement.className = 'result-item warning';
+                    startingFeasibilityElement.querySelector('.result-value').textContent = 'Can start but tight';
+                }
+            } else {
+                // Use the same stalling reason as the canvas
+                startingFeasibilityElement.className = 'result-item danger';
+                if (stalledReason === 'torque') {
+                    startingFeasibilityElement.querySelector('.result-value').textContent = 'Insufficient torque to start';
+                } else if (stalledReason === 'power') {
+                    startingFeasibilityElement.querySelector('.result-value').textContent = 'Insufficient power to start';
+                } else {
+                    startingFeasibilityElement.querySelector('.result-value').textContent = 'Not feasible';
+                }
+            }
+        }
+        
+        function drawSimulation(results = null, shouldShowStalled = false, canMove = true, stalledReason = '') {
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            if (!results) {
+                results = calculatePhysics();
+                // For static calls, determine stalling reason
+                if (results.startingTorqueMargin <= 0) {
+                    shouldShowStalled = true;
+                    stalledReason = 'torque';
+                } else if (results.peakPowerMargin < -1000) {
+                    shouldShowStalled = true;
+                    stalledReason = 'power';
+                }
+                canMove = results.startingTorqueMargin > 0;
+            }
+            const numVehicles = parseInt(controls.numVehicles.value);
+            
+            // Calculate track slope
+            const trackStartY = canvas.height - 50;
+            const trackEndY = trackStartY - (canvas.width * 0.8 * Math.tan(results.gradientAngle));
+            
+            // Draw background gradient (sky to ground)
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, '#87CEEB');
+            gradient.addColorStop(0.7, '#98FB98');
+            gradient.addColorStop(1, '#8B4513');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw railway track
+            ctx.strokeStyle = '#654321';
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.moveTo(50, trackStartY);
+            ctx.lineTo(canvas.width - 50, trackEndY);
+            ctx.stroke();
+            
+            // Draw railway ties
+            ctx.strokeStyle = '#8B4513';
+            ctx.lineWidth = 3;
+            for (let i = 0; i < 15; i++) {
+                const x = 50 + (i * (canvas.width - 100) / 14);
+                const y = trackStartY - ((x - 50) / (canvas.width - 100)) * (trackStartY - trackEndY);
+                const angle = -Math.atan((trackStartY - trackEndY) / (canvas.width - 100));
+                
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(angle);
+                ctx.beginPath();
+                ctx.moveTo(-15, 0);
+                ctx.lineTo(15, 0);
+                ctx.stroke();
+                ctx.restore();
+            }
+            
+            // Calculate vehicle positions
+            const vehicleSpacing = 40;
+            const totalTrainLength = (numVehicles + 1) * vehicleSpacing;
+            
+            // Draw vehicles
+            for (let i = 0; i <= numVehicles; i++) {
+                const vehicleX = trainPosition + (i * vehicleSpacing);
+                const vehicleY = trackStartY - ((vehicleX - 50) / (canvas.width - 100)) * (trackStartY - trackEndY) - 15;
+                
+                if (vehicleX > 0 && vehicleX < canvas.width) {
+                    if (i === 0) {
+                        // Draw pusher vehicle (modified lawn mower)
+                        drawPusherVehicle(vehicleX, vehicleY);
+                    } else {
+                        // Draw pedal vehicle
+                        drawPedalVehicle(vehicleX, vehicleY);
+                    }
+                }
+            }
+            
+            // Draw gradient indicator
+            ctx.fillStyle = '#333';
+            ctx.font = '14px Arial';
+            ctx.textAlign = 'left';
+            ctx.fillText(`Gradient: 1:${controls.gradient.value} (${(100/parseFloat(controls.gradient.value)).toFixed(1)}%)`, 15, 30);
+            
+            // Draw power indicator
+            const powerColor = results.powerMargin > 0 ? '#28a745' : '#dc3545';
+            ctx.fillStyle = powerColor;
+            ctx.fillText(`Cruising: ${results.efficiency.toFixed(1)}% utilized`, 15, 50);
+            
+            // Draw starting feasibility indicator
+            const startingColor = (results.startingTorqueMargin > 0 && results.peakPowerMargin > 0) ? '#28a745' : '#dc3545';
+            ctx.fillStyle = startingColor;
+            ctx.fillText(`Starting: ${(results.peakPowerWatts / results.powerAvailableWatts * 100).toFixed(1)}% peak power`, 15, 70);
+            
+            // Draw torque utilization indicator
+            const torqueUtilization = (results.startingTorque / results.availableTorque * 100);
+            const torqueColor = torqueUtilization > 100 ? '#dc3545' : torqueUtilization > 80 ? '#ffc107' : '#28a745';
+            ctx.fillStyle = torqueColor;
+            
+            if (torqueUtilization > 100) {
+                ctx.fillText(`Torque: ${torqueUtilization.toFixed(1)}% (INSUFFICIENT)`, 15, 130);
+            } else {
+                ctx.fillText(`Torque: ${torqueUtilization.toFixed(1)}% utilized`, 15, 130);
+            }
+            
+            // Draw phase indicator based on actual simulation phase
+            if (isAnimating) {
+                if (shouldShowStalled) {
+                    ctx.fillStyle = '#dc3545';
+                    // Show the specific reason for stalling
+                    if (stalledReason === 'torque') {
+                        ctx.fillText('WARNING: MOTOR STALLED - INSUFFICIENT TORQUE', 15, 90);
+                    } else if (stalledReason === 'power') {
+                        ctx.fillText('WARNING: MOTOR STALLED - INSUFFICIENT POWER', 15, 90);
+                    }
+                    
+                    // Add flashing effect for stalled state
+                    if (Math.floor(stallTime / 10) % 2 === 0) {
+                        ctx.fillStyle = '#ff0000';
+                        ctx.fillText('WARNING STALLED', 15, 110);
+                    }
+                } else {
+                    // Show current speed and phase
+                    ctx.fillStyle = '#007bff';
+                    const speedKmh = (currentSpeed * 3.6).toFixed(1);
+                    
+                    if (simulationPhase === 'starting') {
+                        ctx.fillStyle = '#dc3545';
+                        ctx.fillText('Phase: Starting from stop (0 km/h)', 15, 90);
+                    } else if (simulationPhase === 'accelerating') {
+                        ctx.fillStyle = '#ffc107';
+                        ctx.fillText(`Phase: Accelerating (${speedKmh} km/h)`, 15, 90);
+                    } else if (simulationPhase === 'cruising') {
+                        ctx.fillStyle = '#28a745';
+                        ctx.fillText(`Phase: Cruising (${speedKmh} km/h)`, 15, 90);
+                    }
+                }
+            }
+        }
+        
+        function drawPusherVehicle(x, y) {
+            // Main body (modified lawn mower)
+            ctx.fillStyle = '#4a90e2';
+            ctx.fillRect(x - 20, y - 15, 40, 20);
+            
+            // Engine compartment
+            ctx.fillStyle = '#2c5aa0';
+            ctx.fillRect(x - 15, y - 25, 30, 10);
+            
+            // Wheels
+            ctx.fillStyle = '#333';
+            ctx.beginPath();
+            ctx.arc(x - 12, y + 8, 6, 0, 2 * Math.PI);
+            ctx.arc(x + 12, y + 8, 6, 0, 2 * Math.PI);
+            ctx.fill();
+            
+            // Exhaust pipe
+            ctx.strokeStyle = '#666';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(x + 15, y - 20);
+            ctx.lineTo(x + 20, y - 25);
+            ctx.stroke();
+            
+            // Label
+            ctx.fillStyle = '#fff';
+            ctx.font = '10px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('PUSHER', x, y - 2);
+            ctx.textAlign = 'left';
+        }
+        
+        function drawPedalVehicle(x, y) {
+            // Main body
+            ctx.fillStyle = '#f1c40f';
+            ctx.fillRect(x - 15, y - 12, 30, 16);
+            
+            // Seat
+            ctx.fillStyle = '#e67e22';
+            ctx.fillRect(x - 8, y - 20, 16, 8);
+            
+            // Wheels
+            ctx.fillStyle = '#333';
+            ctx.beginPath();
+            ctx.arc(x - 10, y + 6, 5, 0, 2 * Math.PI);
+            ctx.arc(x + 10, y + 6, 5, 0, 2 * Math.PI);
+            ctx.fill();
+            
+            // Pedals
+            ctx.strokeStyle = '#666';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(x, y, 4, 0, 2 * Math.PI);
+            ctx.stroke();
+            
+            // Label
+            ctx.fillStyle = '#333';
+            ctx.font = '8px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('PEDAL', x, y + 2);
+            ctx.textAlign = 'left';
+        }
+        
+        function animate() {
+            if (!isAnimating) return;
+            
+            const results = calculatePhysics();
+            const currentTime = Date.now();
+            
+            // Initialize animation start time
+            if (animationStartTime === 0) {
+                animationStartTime = currentTime;
+                graphStartTime = currentTime;
+                // Clear graph data for new animation
+                rpmHistory = [];
+                powerHistory = [];
+                timeHistory = [];
+            }
+            
+            const elapsedTime = (currentTime - animationStartTime) / 1000; // seconds
+            const targetSpeed = results.speedMs;
+            const accelTime = results.accelTime;
+            
+            // For movement decisions, check if we have sufficient torque
+            let canMove = results.availableTorque >= results.startingTorque;
+            
+            // Use consistent stalling logic with static calculations
+            let shouldShowStalled = false;
+            let stalledReason = '';
+            
+            // Use consistent stalling logic based on current results
+            if (results.startingTorqueMargin <= 0) {
+                shouldShowStalled = true;
+                stalledReason = 'torque';
+                canMove = false;
+            } else if (results.peakPowerMargin < -1000) {
+                shouldShowStalled = true;
+                stalledReason = 'power';
+            }
+            
+            if (!canMove) {
+                // Motor can't move - stay stalled
+                isStalled = true;
+                stallTime += 1;
+                simulationPhase = 'stalled';
+                currentSpeed = 0;
+                
+                // Add stalling visual effects (slight vibration)
+                const vibration = Math.sin(stallTime * 0.5) * 2;
+                trainPosition += vibration;
+            } else if (canMove && simulationPhase === 'stalled') {
+                // Only restart if we can actually move
+                isStalled = false;
+                stallTime = 0;
+                animationStartTime = Date.now(); // Reset timing for fresh start
+                simulationPhase = 'starting';
+                currentSpeed = 0;
+            } else {
+                isStalled = false;
+                stallTime = 0;
+                
+                // Countdown cooldown timer
+                if (stallCooldown > 0) {
+                    stallCooldown -= 1;
+                }
+                
+                // Determine simulation phase and calculate current speed
+                if (elapsedTime < 2) {
+                    // Starting phase (2 seconds to overcome initial resistance)
+                    simulationPhase = 'starting';
+                    currentSpeed = 0;
+                } else if (elapsedTime < (2 + accelTime)) {
+                    // Acceleration phase - check if we have enough power to accelerate
+                    simulationPhase = 'accelerating';
+                    if (results.peakPowerMargin > 0) {
+                        const accelProgress = (elapsedTime - 2) / accelTime;
+                        currentSpeed = targetSpeed * Math.min(accelProgress, 1);
+                    } else {
+                        // Insufficient power to accelerate - stay at current speed or stall
+                        currentSpeed = Math.max(currentSpeed - 0.1, 0); // Gradually slow down
+                    }
+                } else {
+                    // Cruising phase - check if we have enough power to maintain speed
+                    simulationPhase = 'cruising';
+                    if (results.powerMargin > 0) {
+                        currentSpeed = targetSpeed;
+                    } else {
+                        // Insufficient power to maintain speed - gradually slow down
+                        currentSpeed = Math.max(currentSpeed - 0.1, 0);
+                        if (currentSpeed === 0) {
+                            simulationPhase = 'stalled';
+                        }
+                    }
+                }
+                
+                // Don't automatically transition to stalled based on power
+                // Let the movement logic handle stalling
+                
+                // Move train based on current speed
+                const speedFactor = currentSpeed * 10; // Scale for animation
+                trainPosition += speedFactor;
+                
+                // Reset position if train goes off screen
+                if (trainPosition > canvas.width + 100) {
+                    trainPosition = -100;
+                    animationStartTime = currentTime; // Reset timing
+                    currentSpeed = 0;
+                }
+            }
+            
+            // Collect data for graphs (every 100ms to avoid too much data)
+            if (Math.floor(currentTime / 100) !== Math.floor((currentTime - 16) / 100)) {
+                const graphTime = (currentTime - graphStartTime) / 1000;
+                timeHistory.push(graphTime);
+                rpmHistory.push(results.currentRPM);
+                powerHistory.push(results.currentPowerKW);
+                
+                // Limit history to last 30 seconds
+                if (timeHistory.length > 300) {
+                    timeHistory.shift();
+                    rpmHistory.shift();
+                    powerHistory.shift();
+                }
+            }
+            
+            drawSimulation(results, shouldShowStalled, canMove, stalledReason);
+            drawGraphs();
+            drawGauges(results.currentRPM, results.currentPowerKW);
+            animationId = requestAnimationFrame(animate);
+        }
+        
+        function startAnimation() {
+            if (!isAnimating) {
+                isAnimating = true;
+                animate();
+            }
+        }
+        
+        function stopAnimation() {
+            isAnimating = false;
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+        }
+        
+        function resetSimulation() {
+            stopAnimation();
+            trainPosition = 50;
+            isStalled = false;
+            stallTime = 0;
+            stallCooldown = 0;
+            currentSpeed = 0;
+            animationStartTime = 0;
+            graphStartTime = 0;
+            simulationPhase = 'starting';
+            // Clear graph data
+            rpmHistory = [];
+            powerHistory = [];
+            timeHistory = [];
+            drawSimulation();
+            drawGraphs();
+        }
+        
+        function updateSimulation() {
+            updateValueDisplays();
+            // Calculate results using the same logic as animation for consistency
+            const originalPhase = simulationPhase;
+            
+            // Use consistent movement logic for both results and canvas
+            simulationPhase = 'starting';
+            const movementResults = calculatePhysics();
+            const movementCanMove = movementResults.startingTorqueMargin > 0;
+            
+            // Calculate display results with current phase
+            simulationPhase = originalPhase;
+            const staticResults = calculatePhysics();
+            
+            // Determine stalling status consistently
+            let shouldShowStalled = false;
+            let stalledReason = '';
+            if (staticResults.startingTorqueMargin <= 0) {
+                shouldShowStalled = true;
+                stalledReason = 'torque';
+            } else if (staticResults.peakPowerMargin < -1000) {
+                shouldShowStalled = true;
+                stalledReason = 'power';
+            }
+            
+            updateResults(staticResults, shouldShowStalled, stalledReason);
+            drawSimulation(staticResults, shouldShowStalled, movementCanMove, stalledReason);
+            drawGauges(staticResults.currentRPM, staticResults.currentPowerKW);
+        }
+        
+        // Initialize simulation
+        updateSimulation();
+        
+        // Start with a gentle animation
+        setTimeout(startAnimation, 1000);
+    </script>
+</body>
+</html>
